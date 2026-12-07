@@ -111,6 +111,12 @@ export const register: ActionPlugin['register'] = (registry) => {
 | `spf_pass` | Require SPF pass |
 | `dmarc_pass` | Require DMARC pass |
 
+### Writing safe rules
+
+- Add `dmarc_pass: true` to rules that use `sender_email` or `sender_domain` to hand mail to an agent with `prompt_email`. Sender matching reads the From header. Confirm that your provider supplies DMARC results before enabling the rule.
+- A `false` value for `dkim_pass`, `spf_pass`, or `dmarc_pass` matches any non-pass result, including missing authentication data. Use a positive pass condition when a rule depends on verified authentication.
+- Set `on_unavailable: "block"` on an enforcing gate when the actions should require an explicit model decision. By default an unavailable model allows the actions to run.
+
 ## Decision Gates
 
 A rule can name a **decision gate**: before the rule's actions run, a decision model answers one or more yes/no questions about the email, and the actions run only if every answer clears its threshold. Gates are defined in the same runtime config that holds `mail_rules`, so changing a question, threshold or mode is a config edit (services that watch their config pick it up on reload).
@@ -150,7 +156,7 @@ A rule can name a **decision gate**: before the rule's actions run, a decision m
 | `agent` | `"main"` | Agent whose `decisionModel` answers. With the default transport it must be in the decisions-bridge plugin's `agents` allowlist |
 | `command` | see below | argv for the transport. `{params}` is replaced by the JSON request and `{timeout_ms}` by the call timeout plus 5 s |
 | `timeout_ms` | `15000` | Per-call timeout |
-| `log_file` | unset | JSONL file with one line per gate decision. `~` expands. Unset: the service log only |
+| `log_file` | unset | JSONL file with one line per gate decision. `~` expands. New files use mode `0600`. Check permissions on existing files separately. Unset: the service log only |
 | `timezone` | `America/Los_Angeles` | Zone for the local time and quiet hours (23:00–07:00) sent to the model |
 
 The default `command` is

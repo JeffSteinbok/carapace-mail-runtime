@@ -28,7 +28,7 @@ export interface DecisionsConfig {
   command?: string[];
   /** Per-call timeout. Default 15000. */
   timeout_ms?: number;
-  /** JSONL file for one line per gate decision. "~" expands. Unset: logger only. */
+  /** JSONL file for one line per gate decision. "~" expands. New files are owner-only. Unset: logger only. */
   log_file?: string;
   /** IANA zone for the local time given to the model. Default America/Los_Angeles. */
   timezone?: string;
@@ -202,7 +202,7 @@ export function logGateDecision(cfg: DecisionsConfig, entry: Record<string, unkn
   try {
     const file = cfg.log_file.replace(/^~(?=\/)/, homedir());
     mkdirSync(dirname(file), { recursive: true });
-    appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + "\n");
+    appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + "\n", { mode: 0o600 });
   } catch {
     // Logging must never stop mail processing.
   }

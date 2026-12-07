@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdirSync, rmSync, readFileSync, mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdirSync, rmSync, readFileSync, mkdtempSync, writeFileSync, chmodSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ActionRegistry, executeRules, type MailEnvelope, type MailProviderClient } from "../src/runtime.js";
@@ -134,7 +134,9 @@ describe("executeRules with gates", () => {
     });
     expect(handler).toHaveBeenCalledOnce();
     expect(results).toHaveLength(1);
-    const line = JSON.parse(readFileSync(join(workspace, "gate.jsonl"), "utf8").trim());
+    const logFile = join(workspace, "gate.jsonl");
+    expect(statSync(logFile).mode & 0o077).toBe(0);
+    const line = JSON.parse(readFileSync(logFile, "utf8").trim());
     expect(line).toMatchObject({ gate: "family-notify", rule: "family", decision: "pass", p: { notify: 0.8 }, from: "alice@example.com" });
   });
 
