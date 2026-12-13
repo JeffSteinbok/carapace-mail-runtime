@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a problem with the mail processing runtime.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public. Never paste secrets or personal data.**
+        Use sample data. Remove message contents, addresses and headers from logs. For vulnerabilities, see [SECURITY.md](https://github.com/JeffSteinbok/carapace-mail-runtime/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: carapace-mail-runtime version or commit
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Mail source, rule or action
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Include the steps to reproduce the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Include only relevant lines after removing secrets and personal data.
+      render: text
