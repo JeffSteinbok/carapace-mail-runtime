@@ -26,10 +26,16 @@ export function formatMessage(
   senderStr: string,
   senderEmail: string,
   subject: string,
+  headers?: MailEnvelope["headers"],
 ): string | null {
   const low = (subject ?? "").toLowerCase();
+  const localPart = senderEmail.trim().split("@", 1)[0];
 
-  if (["unsubscribe", "noreply", "no-reply"].some((kw) => low.includes(kw))) {
+  if (
+    low.includes("unsubscribe") ||
+    /(^|[._+-])(no|do[._-]?not)[._-]?reply($|[._+-])/i.test(localPart) ||
+    Object.keys(headers ?? {}).some((key) => key.toLowerCase() === "list-unsubscribe")
+  ) {
     return null;
   }
 
@@ -75,13 +81,11 @@ export function buildNotifyEmailAction(options: {
   const { mailboxPrefixResolver } = options;
 
   return (ctx: ActionContext, _params: Record<string, unknown>): ActionResult[] => {
-    let senderStr = ctx.envelope.sender_email;
-    if (ctx.envelope.sender_name) {
-      senderStr = `${ctx.envelope.sender_name} <${ctx.envelope.sender_email}>`;
-    }
-    const message = formatMessage(senderStr, ctx.envelope.sender_email, ctx.envelope.subject);
+    const { sender_name, sender_email, subject, headers } = ctx.envelope;
+    const senderStr = sender_name ? `${sender_name} <${sender_email}>` : sender_email;
+    const message = formatMessage(senderStr, sender_email, subject, headers);
     if (message === null) {
-      ctx.logger(`skipped: ${senderStr} — ${ctx.envelope.subject}`);
+      ctx.logger(`skipped: ${senderStr} — ${subject}`);
       return [];
     }
     const prefix = mailboxPrefixResolver(ctx.envelope);

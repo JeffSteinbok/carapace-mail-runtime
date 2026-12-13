@@ -75,12 +75,20 @@ describe("formatMessage", () => {
     expect(formatMessage("a", "a@b.com", "Unsubscribe confirmation")).toBeNull();
   });
 
-  it("skip noreply", () => {
-    expect(formatMessage("a", "a@b.com", "noreply notification")).toBeNull();
+  it.each([
+    "noreply", "No-Reply", "donotreply", "do-not-reply", "no_reply", "alerts.no-reply+team",
+  ])("skips automated sender %s", (local) => {
+    expect(formatMessage("Alerts", `${local}@example.com`, "Daily update")).toBeNull();
   });
 
-  it("skip no-reply", () => {
-    expect(formatMessage("a", "a@b.com", "no-reply message")).toBeNull();
+  it("ignores noreply in the display name, domain and subject", () => {
+    expect(formatMessage("No-Reply", "alice@noreply.com", "Change the no-reply address")).toBe(
+      "📧 No-Reply: Change the no-reply address",
+    );
+  });
+
+  it("keeps senders with a longer word containing noreply", () => {
+    expect(formatMessage("Alice", "noreplying@example.com", "Hello")).toBe("📧 Alice: Hello");
   });
 
   it("case insensitive skip", () => {
@@ -92,6 +100,18 @@ describe("formatMessage", () => {
 // buildNotifyEmailAction
 // ---------------------------------------------------------------------------
 describe("buildNotifyEmailAction", () => {
+  it.each(["List-Unsubscribe", "list-unsubscribe", "LIST-UNSUBSCRIBE"])("skips mail with %s", (key) => {
+    const action = buildNotifyEmailAction({ mailboxPrefixResolver: () => "" });
+    const env = envelope({ headers: { [key]: "<mailto:leave@example.com>" } });
+    expect(action(actionContext({ envelope: env }), {})).toEqual([]);
+  });
+
+  it("keeps mail with only a similarly named header", () => {
+    const action = buildNotifyEmailAction({ mailboxPrefixResolver: () => "" });
+    const env = envelope({ headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+    expect(action(actionContext({ envelope: env }), {})).toHaveLength(1);
+  });
+
   it("emits result", () => {
     const resolver = vi.fn().mockReturnValue("[inbox] ");
     const action = buildNotifyEmailAction({ mailboxPrefixResolver: resolver });
