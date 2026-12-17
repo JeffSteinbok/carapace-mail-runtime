@@ -27,19 +27,9 @@ permissions:
   id-token: write
 
 jobs:
-  ci:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-
   release:
-    needs: [ci]
+    # CI is a required check on main, so the full suite is not rerun here.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,8 +51,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          current=$(jq -r '.version' package.json)
           pkg_name=$(jq -r '.name' package.json)
+          # Source of truth is the npm registry (main's package.json is not
+          # bumped by releases, since branch rules block pushes to main).
+          current=$(npm view "$pkg_name" dist-tags.latest 2>/dev/null || true)
+          [ -n "$current" ] || current=$(jq -r '.version' package.json)
+          current="${current%%-*}"
           IFS='.' read -r major minor patch <<< "$current"
 
           case "${{ inputs.version-bump }}" in
@@ -93,54 +87,28 @@ jobs:
 
           echo "Version bump: $current → $new_version (npm tag: $npm_tag)"
 
-      - name: Bump version in package.json
+      - name: Set version in package.json (CI workspace only, not committed)
         run: npm version ${{ steps.version.outputs.new }} --no-git-tag-version
 
       - name: Build
         run: npm run build
 
-      - name: Commit version bump and tag
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          git add package.json
-          git add package-lock.json 2>/dev/null || true
-
-          git commit -m "Bump version to ${{ steps.version.outputs.new }}"
-          git tag -a "v${{ steps.version.outputs.new }}" \
-            -m "Release v${{ steps.version.outputs.new }}"
-
-          git push
-          git push origin "v${{ steps.version.outputs.new }}"
-
       - name: Publish to npm
         run: npm publish --access public --provenance --tag ${{ steps.version.outputs.npm_tag }}
 
-      - name: Create GitHub release (draft)
+      - name: Create GitHub release and tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.new }}
-          PKG_NAME: ${{ steps.version.outputs.name }}
-          NPM_TAG: ${{ steps.version.outputs.npm_tag }}
           IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
         run: |
           prerelease_flag=""
           [ "$IS_PRERELEASE" = "true" ] && prerelease_flag="--prerelease"
 
+          # Creates the tag at the released commit via the API; no push to a
+          # protected branch is needed.
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
-            --draft \
-            $prerelease_flag \
-            --notes "## v${VERSION}
-
-          ### Installation
-
-          \`\`\`bash
-          npm install ${PKG_NAME}@${NPM_TAG}
-          \`\`\`
-
-          ### Changes
-
-          <!-- Fill in release notes before publishing. -->
-          "
+            --target "${GITHUB_SHA}" \
+            --generate-notes \
+            $prerelease_flag
