@@ -5,12 +5,9 @@
 - Wait for all required checks to pass before merging. Never enable auto-merge to skip the wait.
 - Never commit secrets or tokens.
 
-## Versions
+## Versions and releases
 
-Change package versions only through a normal pull request. The manual
-[Release workflow](.github/workflows/release.yml) currently pushes a version
-commit and tag directly, then publishes to npm and drafts a GitHub release.
-Do not run it to change the version.
+Never commit version changes to `main` by hand or push tags. Releases are made with the Release workflow (Actions tab): the next version is derived from the latest release, the version is set only in the CI runner, and the tag is created with the GitHub release. Nothing is pushed to `main`, so `package.json` on `main` may lag the released version.
 
 ## Local checks
 
