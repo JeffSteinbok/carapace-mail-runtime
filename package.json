@@ -1,6 +1,6 @@
 {
   "name": "carapace-mail-runtime",
-  "version": "1.0.4",
+  "version": "1.1.2",
   "description": "🦞🐚📬 Provider-agnostic mail processing runtime for OpenClaw — rule engine, action registry, and dispatch pipeline",
   "type": "module",
   "main": "dist/index.js",
@@ -40,6 +40,6 @@
   "devDependencies": {
     "@types/node": "^22",
     "typescript": "^5",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.8"
   }
 }
